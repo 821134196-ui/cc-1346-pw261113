@@ -32,3 +32,7 @@ test-results/
 *.sqlite3-shm
 *.sqlite3-journal
 !*.traineddata.gz
+
+# condindex 运行时数据目录（out/ 下的报告与 JSON 结果需要提交，数据库文件不提交）
+out/db-*/
+out/bench-work/

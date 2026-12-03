@@ -1,0 +1,217 @@
+{
+  "mode": "online",
+  "n_rows": 200,
+  "timeline": [
+    {
+      "step": "T0 建表并构建初始索引 v < 50",
+      "committed_seq": 1,
+      "active_gen": 1
+    },
+    {
+      "step": "T1 打开旧快照 S_old",
+      "committed_seq": 1,
+      "snapshot_seq": 1
+    },
+    {
+      "step": "T2 后台构建在扫描检查点暂停",
+      "committed_seq": 1,
+      "building_gen": 2,
+      "wal_lsn_at_build_start": 1
+    },
+    {
+      "step": "T3 暂停期间并发提交：0..39 升入新条件，50..89 降入旧条件",
+      "committed_seq": 2,
+      "commit_seq": 2,
+      "wal_last_lsn": 2
+    },
+    {
+      "step": "T4 构建结束并切换",
+      "committed_seq": 2,
+      "gen_states": {
+        "1": "frozen",
+        "2": "active"
+      },
+      "gen_trusted": {
+        "1": true,
+        "2": true
+      },
+      "builder_stats": {
+        "snapshot_rows": 200,
+        "snapshot_adds": 150,
+        "catchup_commits": 1,
+        "catchup_passes": 2,
+        "catchup_adds": 40,
+        "final_under_lock_commits": 0,
+        "activation_seq": 2
+      }
+    },
+    {
+      "step": "T5 打开新快照 S_new",
+      "committed_seq": 2,
+      "snapshot_seq": 2
+    }
+  ],
+  "comparisons": [
+    {
+      "snapshot": "S_new 新快照",
+      "predicate": "新谓词 v>=50",
+      "full_scan_rows": 150,
+      "full_scan_ids_sample": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "planner": {
+        "use_index": true,
+        "gen_id": 2,
+        "reason": "active 覆盖查询谓词"
+      },
+      "executed_plan": "INDEX",
+      "plan_gen_id": 2,
+      "index_candidates": 190,
+      "stale_filtered_by_recheck": 40,
+      "result_rows": 150,
+      "result_ids_sample": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "matches_full_scan": true
+    },
+    {
+      "snapshot": "S_new 新快照",
+      "predicate": "旧谓词 v<50",
+      "full_scan_rows": 50,
+      "full_scan_ids_sample": [
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ],
+      "planner": {
+        "use_index": true,
+        "gen_id": 1,
+        "reason": "frozen 旧索引服务旧快照"
+      },
+      "executed_plan": "INDEX",
+      "plan_gen_id": 1,
+      "index_candidates": 90,
+      "stale_filtered_by_recheck": 40,
+      "result_rows": 50,
+      "result_ids_sample": [
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ],
+      "matches_full_scan": true
+    },
+    {
+      "snapshot": "S_old 旧快照",
+      "predicate": "新谓词 v>=50",
+      "full_scan_rows": 150,
+      "full_scan_ids_sample": [
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+      ],
+      "planner": {
+        "use_index": false,
+        "gen_id": null,
+        "reason": "没有索引代覆盖该谓词或快照版本，保守回退全表扫描"
+      },
+      "executed_plan": "FULL_SCAN",
+      "plan_gen_id": null,
+      "index_candidates": 0,
+      "stale_filtered_by_recheck": 0,
+      "result_rows": 150,
+      "result_ids_sample": [
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57
+      ],
+      "matches_full_scan": true
+    },
+    {
+      "snapshot": "S_old 旧快照",
+      "predicate": "旧谓词 v<50",
+      "full_scan_rows": 50,
+      "full_scan_ids_sample": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "planner": {
+        "use_index": true,
+        "gen_id": 1,
+        "reason": "frozen 旧索引服务旧快照"
+      },
+      "executed_plan": "INDEX",
+      "plan_gen_id": 1,
+      "index_candidates": 90,
+      "stale_filtered_by_recheck": 40,
+      "result_rows": 50,
+      "result_ids_sample": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "matches_full_scan": true
+    }
+  ],
+  "forced_new_generation_audit": {
+    "gen_id": 2,
+    "gen_trusted": true,
+    "full_scan_rows": 150,
+    "forced_index_rows": 150,
+    "missing_ids": [],
+    "note": "强制使用新代：missing 即漏索引(false negative)，重检无法补救"
+  },
+  "bytes_written": {
+    "wal_bytes": 13846,
+    "heap_bytes": 23850,
+    "index_bytes": 6240,
+    "index_bytes_by_gen": {
+      "1": 1970,
+      "2": 4270
+    }
+  }
+}
